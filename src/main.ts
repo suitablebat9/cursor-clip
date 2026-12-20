@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { writeFileSync, appendFileSync } from 'node:fs';
 import { History, fingerprint, position, type Payload } from './history';
 import { Settings } from './settings';
+import { replaceShortcut, shortcutLabel } from './shortcut';
 
 const test = process.argv.includes('--self-test');
 const testRoot = process.env.CURSOR_CLIP_TEST_DIR;
@@ -12,12 +13,18 @@ if (test && testRoot) app.setPath('userData', testRoot);
 if (!app.requestSingleInstanceLock()) app.quit();
 let win: BrowserWindow, tray: Tray, history: History;
 let settings: Settings, pasteAttempts = 0;
+let recordingShortcut = false;
+function shortcutPressed() { if (!recordingShortcut) { stage('hotkey'); void toggle(); } }
+function setShortcut(next: string) {
+  replaceShortcut(settings.shortcut, next, { registered: key => globalShortcut.isRegistered(key), register: key => globalShortcut.register(key, shortcutPressed), unregister: key => globalShortcut.unregister(key), save: key => settings.setShortcut(key) });
+  error = ''; status(); menu(); update();
+}
 let paused = false, busy = false, last = '', error = '', previousPid = 0, lastExternalPid = 0, toggling = false;
 const cipher = { encrypt: (s: string) => safeStorage.encryptStringAsync(s), decrypt: async (b: Buffer) => (await safeStorage.decryptStringAsync(b)).result };
 const allowed = new Set(['text/plain', 'text/html', 'text/rtf', 'image/png', 'image/jpeg']);
 function trusted(event: Electron.IpcMainInvokeEvent) { if (event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame) throw Error('Untrusted sender'); }
-function state() { return { entries: history.entries.map(({payload, fingerprint, ...e}) => e), error, paused, automaticPaste: settings.automaticPaste, accessibility: systemPreferences.isTrustedAccessibilityClient(false) }; }
-function status() { writeFileSync(join(app.getPath('userData'), 'status.json'), JSON.stringify({login:app.getLoginItemSettings().openAtLogin,shortcut:globalShortcut.isRegistered('CommandOrControl+Shift+V'),accessibility:systemPreferences.isTrustedAccessibilityClient(false),automaticPaste:settings.automaticPaste}), {mode:0o600}); }
+function state() { return { entries: history.entries.map(({payload, fingerprint, ...e}) => e), error, paused, shortcut:settings.shortcut, login:app.getLoginItemSettings().openAtLogin, automaticPaste: settings.automaticPaste, accessibility: systemPreferences.isTrustedAccessibilityClient(false) }; }
+function status() { writeFileSync(join(app.getPath('userData'), 'status.json'), JSON.stringify({login:app.getLoginItemSettings().openAtLogin,shortcut:globalShortcut.isRegistered(settings.shortcut),keybind:settings.shortcut,accessibility:systemPreferences.isTrustedAccessibilityClient(false),automaticPaste:settings.automaticPaste}), {mode:0o600}); }
 function update() { if (win && !win.isDestroyed()) win.webContents.send('state', state()); }
 async function snapshot(): Promise<Payload[]> {
   const items = await clipboard.read();
@@ -96,16 +103,13 @@ async function select(id: string) {
 function setAutomaticPaste(enabled: boolean) { settings.setAutomaticPaste(enabled); status(); update(); menu(); return settings.automaticPaste; }
 function menu() {
   const items: Electron.MenuItemConstructorOptions[] = [
-    { label: 'Open history   ⌘⇧V', click: () => void toggle() },
-    { type: 'separator' },
-    { label: 'Pause recording', type: 'checkbox', checked: paused, click: item => { paused = item.checked; update(); menu(); } },
-    { label: 'Automatic paste', type: 'checkbox', checked: settings.automaticPaste, click: item => { try { setAutomaticPaste(item.checked); } catch { dialog.showErrorBox('Setting not saved', 'Your previous paste setting is unchanged. Try again.'); menu(); } } },
-    { label: 'Start at login', type: 'checkbox', checked: app.getLoginItemSettings().openAtLogin, click: item => { app.setLoginItemSettings({ openAtLogin: item.checked }); menu(); } },
-    { label: 'Paste permission…', click: () => { systemPreferences.isTrustedAccessibilityClient(true); void shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility'); } },
+    { label: 'Open history   '+shortcutLabel(settings.shortcut), click: () => void toggle() },
+    { label: 'Settings…', click: async () => { if (!win.isVisible()) await toggle(); win.webContents.send('open-settings'); } },
     { type: 'separator' },
     { label: 'Quit Cursor Clipboard', click: () => app.quit() }
   ];
   tray.setContextMenu(Menu.buildFromTemplate(items));
+  tray.setToolTip('Cursor Clipboard · '+shortcutLabel(settings.shortcut));
   Menu.setApplicationMenu(Menu.buildFromTemplate([{label:'Cursor Clipboard',submenu:items}]));
 }
 app.on('window-all-closed', () => {});
@@ -132,8 +136,18 @@ app.whenReady().then(async () => {
   win.webContents.session.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
   win.webContents.session.webRequest.onBeforeRequest((details, callback) => callback({ cancel: /^https?:/i.test(details.url) }));
   win.on('blur', () => { if (!test) win.hide(); });
+  win.on('hide', () => { recordingShortcut = false; win.webContents.setIgnoreMenuShortcuts(false); win.webContents.send('cancel-shortcut'); });
+  ipcMain.handle('save-shortcut', (event, next) => {
+    trusted(event);
+    try { setShortcut(next); recordingShortcut = false; win.webContents.setIgnoreMenuShortcuts(false); return {ok:true}; }
+    catch (err) { return {ok:false, error:err instanceof Error ? err.message : 'Couldn’t change shortcut.'}; }
+  });
+  ipcMain.handle('cancel-shortcut', event => { trusted(event); recordingShortcut = false; win.webContents.setIgnoreMenuShortcuts(false); });
   ipcMain.handle('get-state', event => { trusted(event); return state(); });
   ipcMain.handle('set-automatic-paste', (event, enabled) => { trusted(event); if (typeof enabled !== 'boolean') throw Error('Invalid paste setting'); return setAutomaticPaste(enabled); });
+  ipcMain.handle('set-paused', (event, enabled) => { trusted(event); if (typeof enabled !== 'boolean') throw Error('Invalid setting'); paused = enabled; update(); return state(); });
+  ipcMain.handle('set-login', (event, enabled) => { trusted(event); if (typeof enabled !== 'boolean') throw Error('Invalid setting'); app.setLoginItemSettings({openAtLogin:enabled}); status(); update(); return state(); });
+  ipcMain.handle('begin-shortcut', event => { trusted(event); recordingShortcut = true; win.webContents.setIgnoreMenuShortcuts(true); });
   ipcMain.handle('delete-entry', async (event, id) => { trusted(event); if (typeof id !== 'string') return; await history.delete(id); update(); });
   ipcMain.handle('select-entry', async (event, id) => { trusted(event); if (typeof id === 'string') await select(id); });
   ipcMain.handle('hide', event => { trusted(event); win.hide(); });
@@ -143,7 +157,7 @@ app.whenReady().then(async () => {
   const icon = nativeImage.createFromDataURL('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAIElEQVQ4T2NkYGD4z0ABYBw1gGE0DBgNw4DRMBgNgwEAfAEf8JqZoQAAAABJRU5ErkJggg==');
   // Native text symbol stays legible in either menu bar appearance.
   tray = new Tray(icon); tray.setTitle('▤'); tray.setToolTip('Cursor Clipboard · ⌘⇧V'); menu();
-  if (!globalShortcut.register('CommandOrControl+Shift+V', () => { stage('hotkey'); void toggle(); })) { error = '⌘⇧V is already in use. Open history from the menu bar.'; update(); }
+  if (!globalShortcut.register(settings.shortcut, shortcutPressed)) { error = shortcutLabel(settings.shortcut)+' is unavailable. Change shortcut from the menu bar.'; update(); }
   if (test) { await selfTest(); return; }
   let firstLaunch = false;
   if (!app.getLoginItemSettings().openAtLogin && !process.argv.includes('--no-login')) {
@@ -186,7 +200,12 @@ async function selfTest() {
     assertions.imageCapture = Boolean(history.entries[0]?.image);
     const id = history.entries[0].id; await history.delete(id);
     await reloaded.load(); assertions.deletePersisted = !reloaded.entries.some(e => e.id === id);
-    assertions.shortcutRegistered = globalShortcut.isRegistered('CommandOrControl+Shift+V');
+    const oldShortcut = settings.shortcut;
+    setShortcut('CommandOrControl+Alt+Shift+9');
+    assertions.shortcutChanged = globalShortcut.isRegistered(settings.shortcut) && !globalShortcut.isRegistered(oldShortcut);
+    assertions.shortcutPersists = new Settings(settings.path).shortcut === settings.shortcut;
+    setShortcut(oldShortcut);
+    assertions.shortcutRegistered = globalShortcut.isRegistered(settings.shortcut);
     assertions.rendererReady = await win.webContents.executeJavaScript('document.body.textContent.includes("Clipboard")');
     assertions.loginConfigured = app.getLoginItemSettings().openAtLogin;
     for (const text of ['Project notes\nReview the prototype and send the final measurements.', 'The updated files are ready for review.', 'https://example.com/project/reference']) {

@@ -6,7 +6,7 @@ const root=import.meta.dir, version=(await Bun.file(join(root,'package.json')).j
 const staging=mkdtempSync('/private/tmp/cursor-clipboard-dmg-'), out=join(root,'dist');mkdirSync(out,{recursive:true});
 execFileSync('/usr/bin/ditto',['--norsrc',join(out,'Cursor Clipboard.app'),join(staging,'Cursor Clipboard.app')]);
 symlinkSync('/Applications',join(staging,'Applications'));
-writeFileSync(join(staging,'Install.txt'),'Drag Cursor Clipboard.app to Applications, then open it from Applications.\n\nApple Silicon Mac, macOS 13 or later.\nThis initial release is locally signed and is not Apple-notarized.\nOnly open downloaded apps from sources you trust.\n\nTo paste automatically, grant Cursor Clipboard Accessibility access in System Settings.\nUse the bottom-right popup icon to turn automatic paste on or off.\n');
+writeFileSync(join(staging,'Install.txt'),'Drag Cursor Clipboard.app to Applications, then open it from Applications.\n\nApple Silicon Mac, macOS 13 or later.\nThis release is locally signed and is not Apple-notarized.\nOnly open downloaded apps from sources you trust.\n\nTo paste automatically, grant Cursor Clipboard Accessibility access in System Settings.\nUse the bottom-right settings gear to change automatic paste and the opening shortcut.\n');
 const file=join(out,`Cursor-Clipboard-${version}-arm64.dmg`);
 execFileSync('/usr/bin/hdiutil',['create','-volname','Cursor Clipboard','-srcfolder',staging,'-format','UDZO','-ov',file],{stdio:'inherit'});
 execFileSync('/usr/bin/hdiutil',['verify',file],{stdio:'inherit'});

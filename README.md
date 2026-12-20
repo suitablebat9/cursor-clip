@@ -1,6 +1,6 @@
 # Cursor Clipboard
 
-A small clipboard history app for macOS. Press **Command Shift V** to bring copied text and images back beside your cursor.
+A small clipboard history app for macOS. Press **Command Shift V** (the default shortcut) to bring copied text and images back beside your cursor.
 
 [Download the latest DMG](https://github.com/suitablebat9/cursor-clipboard/releases/latest) · [Website](https://clipboard.pcb-studios.com)
 
@@ -8,7 +8,7 @@ A small clipboard history app for macOS. Press **Command Shift V** to bring copi
 
 - Text, rich text and image history saved locally for 30 days.
 - Cursor-adjacent popup with search and individual trash buttons.
-- Bottom-right automatic-paste toggle: highlighted is on; crossed out is copy-only.
+- Bottom-right settings gear for automatic paste, opening shortcut, recording and launch at login.
 - Menu bar operation, launch at login, and pause recording.
 - Encrypted history using macOS-backed Electron safeStorage. No application telemetry, account, cloud sync, or runtime network service.
 
@@ -23,7 +23,7 @@ The current DMG supports **Apple Silicon Macs running macOS 13 or later**. An In
 
 This initial release is locally ad-hoc signed and **not Apple-notarized**. macOS may block the downloaded app. Follow [Apple's guidance for opening a Mac app from an unidentified developer](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unidentified-developer-mh40616/mac) only if you trust this source. Do not disable system-wide protections. Without Accessibility permission, selection copies the item and you can paste it yourself.
 
-Use the bottom-left search icon to show the search field. Use the bottom-right clipboard-arrow icon or the menu's Automatic paste checkbox to choose automatic paste or copy-only. The choice survives restarts. Escape closes the popup.
+Use the bottom-left search icon to show the search field. The bottom-right gear opens settings. Click the opening shortcut, press your preferred combination, then Save. Unavailable shortcuts leave the previous binding intact. Automatic paste and shortcut choices survive restarts. Escape returns from settings or closes the popup.
 
 ## Privacy and limitations
 
