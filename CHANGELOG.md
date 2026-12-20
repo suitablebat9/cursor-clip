@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0 — 2026-12-20
+<!-- release: facaf94c72ba5977d8e524b64c415aa4501330ae -->
+<!-- isc: C11, C12 -->
+
+Add a bottom-right settings panel with automatic paste, recording, login and paste permission controls. Add a persistent configurable opening shortcut with conflict recovery. C11 and C12 verified by native settings interaction, packaged rebind/persistence probes and ten passing tests.
+
 ## 1.4.1 — 2026-12-20
 <!-- release: bda6bfd7c4175552fc8b83d0adbf823673baac6b -->
 
