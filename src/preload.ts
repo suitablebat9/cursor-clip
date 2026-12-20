@@ -40,8 +40,9 @@ window.addEventListener('DOMContentLoaded', () => {
   function showSettings(open:boolean) {
     if(saving) return;
     if(!recorder.hidden) {closeRecorder();void ipcRenderer.invoke('cancel-shortcut');}
-    settingsOpen = open; panel.hidden = !open; main.hidden = open; header.hidden = true;
+    settingsOpen = open; panel.hidden = !open; main.hidden = open; header.hidden = true; search.value = '';
     searchToggle.setAttribute('aria-expanded','false'); gear.setAttribute('aria-pressed',String(open));
+    render();
   }
   gear.onclick = () => showSettings(!settingsOpen);
   shortcutButton.onclick = () => { void ipcRenderer.invoke('begin-shortcut').then(()=>showRecorder(state.shortcut)).catch(()=>{localError='Couldn’t record shortcut. Try again.';render();}); };
