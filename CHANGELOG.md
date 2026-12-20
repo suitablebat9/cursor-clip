@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.1 — 2026-12-20
+<!-- release: d4d94830d3a56af6c87c841bd885bacd14cc867b -->
+<!-- isc: C13 -->
+
+Clear the search filter when navigating through settings so saved items do not appear missing. C13 native navigation regression probe.
+
 ## 1.5.0 — 2026-12-20
 <!-- release: facaf94c72ba5977d8e524b64c415aa4501330ae -->
 <!-- isc: C11, C12 -->
