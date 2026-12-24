@@ -1,16 +1,21 @@
 import { app, BrowserWindow, Tray, Menu, nativeImage, globalShortcut, screen, ipcMain, clipboard, ClipboardItem, safeStorage, systemPreferences, shell, dialog } from 'electron';
 import { frontmostPid, pasteTo } from './mac';
 import { join } from 'node:path';
-import { writeFileSync, appendFileSync } from 'node:fs';
+import { writeFileSync, appendFileSync, mkdirSync } from 'node:fs';
+import { displayName, profileDirectory } from './identity';
 import { History, fingerprint, position, type Payload } from './history';
 import { Settings } from './settings';
 import { replaceShortcut, shortcutLabel } from './shortcut';
 
 const test = process.argv.includes('--self-test');
 const testRoot = process.env.CURSOR_CLIP_TEST_DIR;
+if (test && !testRoot) throw Error('A separate test directory is required');
 function stage(name: string) { if (test && testRoot) appendFileSync(join(testRoot, 'stages.log'), name+'\n'); }
-if (test && testRoot) app.setPath('userData', testRoot);
-if (!app.requestSingleInstanceLock()) app.quit();
+const userData = test && testRoot ? testRoot : profileDirectory(app.getPath('appData'));
+mkdirSync(userData, { recursive: true, mode: 0o700 });
+app.setPath('userData', userData);
+const ownsLock = app.requestSingleInstanceLock();
+if (!ownsLock) app.quit();
 let win: BrowserWindow, tray: Tray, history: History;
 let settings: Settings, pasteAttempts = 0;
 let recordingShortcut = false;
@@ -79,7 +84,7 @@ async function toggle() {
     win.setBounds({ ...position(cursor, area, width, height), width, height });
     win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
     update(); win.show(); app.focus({ steal: true }); win.focus(); win.webContents.send('focus-search');
-  } catch { dialog.showErrorBox('Cursor Clipboard', 'History could not be read. Your saved history has not been overwritten.'); }
+  } catch { dialog.showErrorBox(displayName, 'History could not be read. Your saved history has not been overwritten.'); }
   finally { toggling = false; }
 }
 async function select(id: string) {
@@ -106,17 +111,18 @@ function menu() {
     { label: 'Open history   '+shortcutLabel(settings.shortcut), click: () => void toggle() },
     { label: 'Settings…', click: async () => { if (!win.isVisible()) await toggle(); win.webContents.send('open-settings'); } },
     { type: 'separator' },
-    { label: 'Quit Cursor Clipboard', click: () => app.quit() }
+    { label: 'Quit '+displayName, click: () => app.quit() }
   ];
   tray.setContextMenu(Menu.buildFromTemplate(items));
-  tray.setToolTip('Cursor Clipboard · '+shortcutLabel(settings.shortcut));
-  Menu.setApplicationMenu(Menu.buildFromTemplate([{label:'Cursor Clipboard',submenu:items}]));
+  tray.setToolTip(displayName+' · '+shortcutLabel(settings.shortcut));
+  Menu.setApplicationMenu(Menu.buildFromTemplate([{label:displayName,submenu:items}]));
 }
 app.on('window-all-closed', () => {});
-app.on('second-instance', () => void toggle());
+app.on('second-instance', () => { if (win && !win.isDestroyed()) void toggle(); });
 app.on('activate', () => { if (win && !win.isDestroyed() && !win.isVisible()) void toggle(); });
 app.on('will-quit', () => globalShortcut.unregisterAll());
 app.whenReady().then(async () => {
+  if (!ownsLock) return;
   stage('ready');
   app.dock?.hide();
   settings = new Settings(join(app.getPath('userData'), 'settings.json'));
@@ -156,7 +162,7 @@ app.whenReady().then(async () => {
   stage('window loaded');
   const icon = nativeImage.createFromDataURL('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAIElEQVQ4T2NkYGD4z0ABYBw1gGE0DBgNw4DRMBgNgwEAfAEf8JqZoQAAAABJRU5ErkJggg==');
   // Native text symbol stays legible in either menu bar appearance.
-  tray = new Tray(icon); tray.setTitle('▤'); tray.setToolTip('Cursor Clipboard · ⌘⇧V'); menu();
+  tray = new Tray(icon); tray.setTitle('▤'); tray.setToolTip(displayName+' · ⌘⇧V'); menu();
   if (!globalShortcut.register(settings.shortcut, shortcutPressed)) { error = shortcutLabel(settings.shortcut)+' is unavailable. Change shortcut from the menu bar.'; update(); }
   if (test) { await selfTest(); return; }
   let firstLaunch = false;
@@ -171,7 +177,7 @@ app.whenReady().then(async () => {
   setInterval(() => void capture(), 500);
   setInterval(() => void history.prune().then(update).catch(() => { error = 'Expired entries could not be removed. Reopen the app to retry.'; paused = true; update(); }), 60_000);
   if (firstLaunch) await toggle();
-}).catch((err) => { if (test) { stage('failure: '+err.message); app.quit(); return; } dialog.showErrorBox('Cursor Clipboard could not start', 'Encrypted history could not be opened. Existing data has been preserved. Check Keychain access, then reopen the app.'); app.quit(); });
+}).catch((err) => { if (test) { stage('failure: '+err.message); app.quit(); return; } dialog.showErrorBox(displayName+' could not start', 'Encrypted history could not be opened. Existing data has been preserved. Check Keychain access, then reopen the app.'); app.quit(); });
 
 async function selfTest() {
   stage('selftest start');
@@ -180,18 +186,18 @@ async function selfTest() {
   const original = await Promise.all((await clipboard.read()).map(async item => new ClipboardItem(Object.fromEntries(await Promise.all(item.types.map(async type => [type, await item.getType(type)]))))));
   stage('original captured');
   try {
-    await clipboard.writeText('Cursor Clipboard integration probe'); last = ''; await capture();
-    assertions.capture = history.entries[0]?.text === 'Cursor Clipboard integration probe';
+    await clipboard.writeText('Cursor Clip integration probe'); last = ''; await capture();
+    assertions.capture = history.entries[0]?.text === 'Cursor Clip integration probe';
     const reloaded = new History(history.file, cipher); await reloaded.load();
     assertions.encryptedRestart = reloaded.entries.length === 1 && reloaded.entries[0].text === history.entries[0].text;
     await clipboard.writeText('replacement'); await restore(history.entries[0].payload);
-    assertions.clipboardRestore = await clipboard.readText() === 'Cursor Clipboard integration probe';
+    assertions.clipboardRestore = await clipboard.readText() === 'Cursor Clip integration probe';
     settings.setAutomaticPaste(false);
     previousPid = Number(process.env.CURSOR_CLIP_TARGET_PID) || 1;
     const before = pasteAttempts;
     await clipboard.writeText('copy-only probe replacement');
     await select(history.entries[0].id);
-    assertions.copyOnlyRestores = await clipboard.readText() === 'Cursor Clipboard integration probe';
+    assertions.copyOnlyRestores = await clipboard.readText() === 'Cursor Clip integration probe';
     assertions.copyOnlyNeverPastes = pasteAttempts === before;
     assertions.copyOnlyPersists = new Settings(settings.path).automaticPaste === false;
     settings.setAutomaticPaste(true); menu();

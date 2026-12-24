@@ -14,7 +14,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const paths = kind === 'search' ? ['M21 21l-4.35-4.35','M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0'] : kind === 'settings' ? ['M9 3h6l1 4 4 1v8l-4 1-1 4H9l-1-4-4-1V8l4-1 1-4Z','M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0'] : ['M3 6h18','M19 6l-1 14H6L5 6','M9 6V3h6v3','M10 10v7','M14 10v7'];
     for(const d of paths) { const p = document.createElementNS(ns, 'path'); p.setAttribute('d', d); svg.append(p); } return svg;
   }
-  document.title = 'Cursor Clipboard';
+  document.title = 'Cursor Clip';
   const header = element('header');
   const searchWrap = element('div', undefined, 'search-wrap'), search = element('input');
   search.type = 'search'; search.setAttribute('aria-label', 'Search clipboard history');

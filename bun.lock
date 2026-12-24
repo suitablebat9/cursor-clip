@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "cursor-clipboard",
+      "name": "cursor-clip",
       "dependencies": {
         "koffi": "^3.5.1",
         "react": "^19.3.1",

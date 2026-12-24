@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 
 const dist = join(import.meta.dir, 'site/dist');
-const canonical = 'https://software.pcb-studios.com/clipboard/';
+const canonical = 'https://software.pcb-studios.com/cursor-clip/';
 const legacy = 'https://clipboard.pcb-studios.com/';
 let html: string;
 
@@ -18,7 +18,7 @@ test('download assets resolve at new path and original Pages root', async () => 
   for (const path of ['./icon.png', './style.css', './app-preview.png']) {
     expect(assetPaths).toContain(path);
     expect(await Bun.file(join(dist, path)).exists()).toBe(true);
-    expect(new URL(path, canonical).pathname).toBe('/clipboard/' + path.slice(2));
+    expect(new URL(path, canonical).pathname).toBe('/cursor-clip/' + path.slice(2));
     expect(new URL(path, legacy).pathname).toBe('/' + path.slice(2));
   }
   expect(html).not.toMatch(/(?:src|href)="\/[^"]/);
@@ -26,14 +26,18 @@ test('download assets resolve at new path and original Pages root', async () => 
   expect(html).not.toMatch(/<script\b/i);
 });
 
-test('canonical, social and sitemap point to software path without changing release download', async () => {
+test('canonical, social and sitemap point to the new software path and release', async () => {
   const release = await Bun.file(join(import.meta.dir, 'site/release.json')).json();
   const metadata = await Bun.file(join(import.meta.dir, 'package.json')).json();
   expect(metadata.homepage).toBe(canonical);
+  expect(metadata.productName).toBe('Cursor Clip');
+  expect(metadata.version).toBe(release.version);
+  expect(release.file).toBe('Cursor-Clip-'+release.version+'-arm64.dmg');
+  expect(html).toContain('https://software.pcb-studios.com/cursor-keep/');
   expect(html).toContain('rel="canonical" href="' + canonical + '"');
   expect(html).toContain('property="og:url" content="' + canonical + '"');
   expect(html).toContain('property="og:image" content="' + canonical + 'social.png"');
-  expect(html).toContain('https://github.com/suitablebat9/cursor-clipboard/releases/download/v' + release.version + '/' + release.file);
+  expect(html).toContain('https://github.com/suitablebat9/cursor-clip/releases/download/v' + release.version + '/' + release.file);
   expect(await Bun.file(join(dist, 'social.png')).exists()).toBe(true);
   expect(await Bun.file(join(dist, 'robots.txt')).text()).toContain(canonical + 'sitemap.xml');
   expect(await Bun.file(join(dist, 'sitemap.xml')).text()).toContain('<loc>' + canonical + '</loc>');
