@@ -1,24 +1,19 @@
 # Changelog
 
-## 1.5.1 — 2026-12-20
-<!-- release: d4d94830d3a56af6c87c841bd885bacd14cc867b -->
-<!-- isc: C13 -->
+## 1.5.1 (2026-12-20)
 
-Clear the search filter when navigating through settings so saved items do not appear missing. C13 native navigation regression probe.
+- Clear the search filter when navigating through settings so saved items do not appear missing.
 
-## 1.5.0 — 2026-12-20
-<!-- release: facaf94c72ba5977d8e524b64c415aa4501330ae -->
-<!-- isc: C11, C12 -->
+## 1.5.0 (2026-12-20)
 
-Add a bottom-right settings panel with automatic paste, recording, login and paste permission controls. Add a persistent configurable opening shortcut with conflict recovery. C11 and C12 verified by native settings interaction, packaged rebind/persistence probes and ten passing tests.
+- Add a bottom-right settings panel for automatic paste, pause recording, Start at login and paste permission.
+- Allow the opening keyboard shortcut to be changed and saved. Keep the previous binding if the new one is unavailable.
 
-## 1.4.1 — 2026-12-20
-<!-- release: bda6bfd7c4175552fc8b83d0adbf823673baac6b -->
+## 1.4.1 (2026-12-20)
 
-Shorten the download website while retaining installation, compatibility, permissions, privacy limits and recovery guidance. Keep downloads pinned to the published 1.4.0 installer.
+- Shorten the download website while retaining installation, compatibility, permissions, privacy and recovery guidance.
+- Keep the download link pinned to the published 1.4.0 installer. This was a website-only update.
 
-## 1.4.0 — 2026-12-20
-<!-- release: 29de1e6b7a51ec045b60f2e03a6e0d22a45adf33 -->
+## 1.4.0 (2026-12-20)
 
-First public release: Mac clipboard history with a compact cursor popup, search, individual deletion, persistent paste-mode controls, a DMG installer and a download website.
-
+- First public release. Includes clipboard history, a cursor-adjacent popup, search, individual deletion, persistent paste preference, a DMG installer and a download website.

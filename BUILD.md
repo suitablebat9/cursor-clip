@@ -1,17 +1,58 @@
-# Release acceptance
+# Build and release
 
-The released app is a compact, local clipboard history utility with a matching download page.
+## Requirements
 
-| Requirement | Verification |
-|---|---|
-| Retain history for 30 days | `bun test history.test.ts` |
-| Delete individual items persistently | `bun test history.test.ts` |
-| Preserve automatic-paste preference | `bun test settings.test.ts` |
-| Change shortcut without losing previous binding on failure | `bun test shortcut.test.ts`, packaged registration and persistence probe, native recorder |
-| Keep the popup on screen | `bun test history.test.ts` |
-| Readable palette and controls | `bun test design.test.ts` plus native screenshot inspection |
-| Bottom-right gear opens all preferences | Native settings, shortcut, pause, login and paste interaction |
-| Package installable DMG | Mount, inspect app and Applications link, verify signature |
-| Describe release honestly | macOS/architecture/signing requirements visible on site and release |
+- Apple Silicon Mac, macOS 13 or later.
+- Bun.
+- Xcode Command Line Tools for macOS packaging and signing.
 
-The menu bar app stays running when its popup closes. Disabled automatic paste must still restore clipboard content without posting paste events. Website and release artifacts must contain no clipboard history, credentials, machine-specific personal paths or development environment instructions.
+Clone the repository and run:
+
+```sh
+git clone https://github.com/suitablebat9/cursor-clipboard.git
+cd cursor-clipboard
+bun install --frozen-lockfile
+bun node_modules/electron/install.js
+bun run typecheck
+bun test
+bun run build
+bun run dmg
+```
+
+The app bundle, DMG and SHA-256 checksum are written to `dist/`. The build signs the app locally. Apple Developer ID signing and notarization for distribution are not configured here.
+
+## Download website
+
+Build and preview the static site:
+
+```sh
+bun run site:build
+bun site/serve.ts
+```
+
+Open <http://127.0.0.1:4318/> or <http://127.0.0.1:4318/clipboard/> to preview the website at the root or the public URL path.
+
+The build output in `site/dist` can be hosted on Cloudflare Pages or another static host. Keep the DMG and checksum in GitHub Releases. The website uses the version and asset filename defined in `site/release.json`; keep them consistent with the published release.
+
+The canonical website is <https://software.pcb-studios.com/clipboard/>. Relative asset paths also support the original hostname root. A reverse proxy serving the website at `/clipboard/` must redirect `/clipboard` to `/clipboard/` and strip the prefix when forwarding to the site.
+
+## Test and verify
+
+Run `bun test` for the automated checks:
+
+- Retention, duplicate handling, deletion, storage writes and popup positioning.
+- Saved paste preference, shortcut validation, conflict recovery and persistence.
+- Color contrast on the app's configured surfaces.
+- Website assets, path resolution, canonical metadata, download links and error page.
+
+Before distributing a new app version, manually verify text and image capture, encrypted history reload and deletion, copy-only mode, automatic paste with Accessibility permission, keyboard shortcut changes and the app's Start at login setting. Confirm that the menu bar app keeps running when the popup closes. The automated tests do not drive the live macOS clipboard or verify native keyboard input.
+
+Mount the DMG, inspect the app and Applications link, and verify the app's signing and the release checksum:
+
+```sh
+codesign --verify --deep --strict "dist/Cursor Clipboard.app"
+cd dist
+shasum -a 256 -c SHA256SUMS.txt
+```
+
+Use synthetic clipboard contents for screenshots and test builds. Check the published website and installer for accurate compatibility, signing and privacy information.

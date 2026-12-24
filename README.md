@@ -1,57 +1,51 @@
 # Cursor Clipboard
 
-A small clipboard history app for macOS. Press **Command Shift V** (the default shortcut) to bring copied text and images back beside your cursor.
+Cursor Clipboard is a macOS utility for finding and reusing copied text and images. Press **Command + Shift + V** to open clipboard history beside your cursor.
 
-[Download the latest DMG](https://github.com/suitablebat9/cursor-clipboard/releases/latest) · [Website](https://software.pcb-studios.com/clipboard/)
+[Download the latest release](https://github.com/suitablebat9/cursor-clipboard/releases/latest) · [Website](https://software.pcb-studios.com/clipboard/)
+
+<img src="site/assets/app-preview.png" width="330" height="360" alt="Cursor Clipboard showing sample history, individual delete buttons, search and settings.">
 
 ## Features
 
-- Text, rich text and image history saved locally for 30 days.
-- Cursor-adjacent popup with search and individual trash buttons.
-- Bottom-right settings gear for automatic paste, opening shortcut, recording and launch at login.
-- Menu bar operation, launch at login, and pause recording.
-- Encrypted history using macOS-backed Electron safeStorage. No application telemetry, account, cloud sync, or runtime network service.
+- Keep text, rich text and image history for 30 days. Search entries by their text or type label.
+- Restore an item to the clipboard or paste it back into the previous app.
+- Delete individual entries or pause recording.
+- Customize the opening shortcut and whether the app starts at login.
+- Keep history encrypted on the Mac, without an account, cloud sync or clipboard telemetry.
 
 ## Install
 
-The current DMG supports **Apple Silicon Macs running macOS 13 or later**. An Intel build is not included.
+The installer supports Apple Silicon Macs running macOS 13 or later. There is no Intel build.
 
-1. Download and open the DMG from GitHub Releases.
-2. Drag **Cursor Clipboard.app** to **Applications**.
-3. Open the app from Applications.
-4. To paste automatically, grant the app Accessibility access in System Settings → Privacy & Security. On newer macOS versions this is named Device Control and Data Access.
+1. Download the DMG from [GitHub Releases](https://github.com/suitablebat9/cursor-clipboard/releases/latest).
+2. Open the DMG and drag **Cursor Clipboard.app** to Applications.
+3. Open the app from Applications. By default, the app enables Start at login on first launch. Turn this off in Settings if preferred.
+4. For automatic paste, grant Cursor Clipboard Accessibility permission in System Settings → Privacy & Security (named Device Control and Data Access on newer macOS versions). Without permission, selecting an item copies it so you can paste it manually.
 
-This initial release is locally ad-hoc signed and **not Apple-notarized**. macOS may block the downloaded app. Follow [Apple's guidance for opening a Mac app from an unidentified developer](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unidentified-developer-mh40616/mac) only if you trust this source. Do not disable system-wide protections. Without Accessibility permission, selection copies the item and you can paste it yourself.
+The releases are ad-hoc signed and not Apple-notarized. macOS may block a downloaded app. Follow [Apple's instructions for opening an app from an unidentified developer](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac) only if you trust its source. Do not disable system-wide protections.
 
-Use the bottom-left search icon to show the search field. The bottom-right gear opens settings. Click the opening shortcut, press your preferred combination, then Save. Unavailable shortcuts leave the previous binding intact. Automatic paste and shortcut choices survive restarts. Escape returns from settings or closes the popup.
+## Usage
+
+- Press Command + Shift + V (or the configured shortcut) to open or close the history.
+- Select an entry to reuse it. Use the trash icon beside an entry to remove it from history.
+- Click the bottom-left search icon to open a search field.
+- Open Settings using the bottom-right gear or the menu bar. Toggle Automatic paste, Pause recording or Start at login.
+- To change the shortcut, choose Open shortcut in Settings, press a combination with Command, Control or Option, then click Save. If the new shortcut is unavailable, the previous one stays registered.
+- Press Escape to return from settings or close the popup.
+
+The app continues running in the menu bar when the popup closes. Quit from the menu bar to stop recording and close the app. The paste preference and opening shortcut are saved between launches; recording resumes after a restart.
 
 ## Privacy and limitations
 
-History is stored in the app's Application Support folder, encrypted with macOS-backed safeStorage. Deleting an entry removes it from active history, not from the system clipboard, backups, or filesystem snapshots. Duplicate copies refresh the same content's 30-day lifetime. Expired entries are pruned at startup and every minute while running.
+History is stored in the app's Application Support folder, encrypted with macOS-backed Electron safeStorage. The app checks for expiration at startup and once a minute. Copying the same item again refreshes its 30-day lifetime. Deleting an entry removes it from active history, not from the system clipboard, backups or filesystem snapshots.
 
-Clipboard polling runs every half second, so content replaced faster than that can be missed. Copies made while the app is quit or paused are not collected. File-copy history is not supported. Clipboard formats marked concealed, transient, password, or excluded from history are skipped when the source supplies those markers; unmarked sensitive text can still be saved. Pause recording before copying information you do not want retained.
+Clipboard polling runs every half second, so rapid copies may be missed. The app does not capture old clipboard contents on startup, or record while quit or paused. File-copy history is not supported.
 
-The runtime is Electron; this is not a Swift/AppKit-only application. Encryption protects saved history; it is not a guarantee against a compromised Mac or malware running with your permissions.
+The app skips clipboard entries marked as concealed, transient, passwords or excluded from history when the source provides those markers. Sensitive text without these markers can still be recorded. Pause recording before copying information you do not want saved.
 
-## Build
+The app uses Electron. Encryption protects stored history but does not guarantee protection against malware or a compromised Mac.
 
-Requires Bun and an Apple Silicon Mac with Xcode Command Line Tools.
+## Development
 
-```sh
-bun install --frozen-lockfile
-bun node_modules/electron/install.js
-bun run typecheck
-bun test
-bun run build
-bun run dmg
-```
-
-The application and DMG are written to `dist/`. The package command locally signs the app. Public notarized distribution requires your own Apple Developer ID and notarization setup, which this repository does not provide.
-
-Build the static download website with `bun run site:build`. Its output in `site/dist` can be uploaded to Cloudflare Pages. The DMG download points to GitHub Releases, so the large binary is not uploaded as a Pages asset.
-
-## Release checks
-
-Unit tests cover expiration, deletion, duplicate lifetime, storage write ordering, screen positioning, palette contrast, and paste preference persistence. Native integration checks exercised text and image capture, encrypted history reload, copy-only behavior and the popup/menu paste toggles. Automatic paste was observed in TextEdit. A physical global-shortcut roundtrip is not independently automated by this repository's tests.
-
-The website's canonical URL is `https://software.pcb-studios.com/clipboard/`. Its output is still built at `site/dist` for the original Pages project. Assets use relative paths so the same build serves both the old hostname root and a reverse proxy that strips the `/clipboard/` prefix. Redirect `/clipboard` to `/clipboard/` before serving the page so relative asset URLs resolve correctly. GitHub Release files stay at their original direct download URLs.
+Requires Bun, an Apple Silicon Mac and Xcode Command Line Tools. See [build and release instructions](BUILD.md) for the app, DMG, download website and verification steps. Changes between published versions are listed in the [changelog](CHANGELOG.md).
