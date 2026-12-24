@@ -2,7 +2,7 @@
 
 A small clipboard history app for macOS. Press **Command Shift V** (the default shortcut) to bring copied text and images back beside your cursor.
 
-[Download the latest DMG](https://github.com/suitablebat9/cursor-clipboard/releases/latest) · [Website](https://clipboard.pcb-studios.com)
+[Download the latest DMG](https://github.com/suitablebat9/cursor-clipboard/releases/latest) · [Website](https://software.pcb-studios.com/clipboard/)
 
 ## Features
 
@@ -53,3 +53,5 @@ Build the static download website with `bun run site:build`. Its output in `site
 ## Release checks
 
 Unit tests cover expiration, deletion, duplicate lifetime, storage write ordering, screen positioning, palette contrast, and paste preference persistence. Native integration checks exercised text and image capture, encrypted history reload, copy-only behavior and the popup/menu paste toggles. Automatic paste was observed in TextEdit. A physical global-shortcut roundtrip is not independently automated by this repository's tests.
+
+The website's canonical URL is `https://software.pcb-studios.com/clipboard/`. Its output is still built at `site/dist` for the original Pages project. Assets use relative paths so the same build serves both the old hostname root and a reverse proxy that strips the `/clipboard/` prefix. Redirect `/clipboard` to `/clipboard/` before serving the page so relative asset URLs resolve correctly. GitHub Release files stay at their original direct download URLs.

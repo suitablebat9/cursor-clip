@@ -2,12 +2,14 @@ import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { mkdirSync, writeFileSync, copyFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { createHash } from 'node:crypto';
 import { icon } from '../icon';
 import { css } from './style';
 import { Resvg } from '@resvg/resvg-js';
 const out=join(import.meta.dir,'dist');mkdirSync(out,{recursive:true});
 const {version,file}=(await Bun.file(join(import.meta.dir,'release.json')).json()) as {version:string;file:string};
 const repo='https://github.com/suitablebat9/cursor-clipboard';
+const canonical='https://software.pcb-studios.com/clipboard/';
 const download=`${repo}/releases/download/v${version}/${file}`;
 const link=(href:string,text:string,cls?:string)=>h('a',{href,className:cls},text);
 const faq=(title:string,body:string)=>h('details',null,h('summary',null,title),h('p',null,body));
@@ -15,14 +17,14 @@ const app=h('div',{className:'site'},
  h('header',{className:'nav'},link('https://pcb-studios.com','PCBStudios','brand'),h('span',{className:'nav-divider'},'/'),h('span',{className:'nav-product'},'Cursor Clipboard'),link(repo,'GitHub ↗','nav-source')),
  h('main',null,
   h('section',{className:'hero'},
-   h('div',{className:'hero-copy'},h('div',{className:'eyebrow'},h('img',{src:'/icon.png',alt:'',width:28,height:28}),'For macOS'),
+   h('div',{className:'hero-copy'},h('div',{className:'eyebrow'},h('img',{src:'./icon.png',alt:'',width:28,height:28}),'For macOS'),
     h('h1',null,'Your clipboard,',h('br'),'within reach.'),
     h('p',{className:'lede'},'Find and reuse copied text and images from a popup beside your cursor.'),
     h('div',{className:'actions'},link(download,'Download for Mac ↓','download'),link('#install','Install','install-link')),
     h('p',{className:'requirements'},`v${version} · Apple Silicon · macOS 13+`),
     h('p',{className:'signing-note'},'Not Apple-notarized. ',link('#install','Installation notes.')),
     h('div',{className:'shortcut'},h('span',null,'Default shortcut'),h('kbd',null,'⌘'),h('kbd',null,'⇧'),h('kbd',null,'V'))),
-   h('figure',{className:'app-figure'},h('div',{className:'context-paper','aria-hidden':true},h('span',null,'PROJECT NOTES'),h('div',null,'A few things worth keeping.'),h('p',null,'Review the prototype.\nShare the final measurements.')),h('img',{className:'app-preview',src:'/app-preview.png',alt:'Cursor Clipboard popup with sample text history, individual trash icons, search at bottom left and settings at bottom right.',width:330,height:360}),h('figcaption',null,'Actual app · sample clipboard history'))),
+   h('figure',{className:'app-figure'},h('div',{className:'context-paper','aria-hidden':true},h('span',null,'PROJECT NOTES'),h('div',null,'A few things worth keeping.'),h('p',null,'Review the prototype.\nShare the final measurements.')),h('img',{className:'app-preview',src:'./app-preview.png',alt:'Cursor Clipboard popup with sample text history, individual trash icons, search at bottom left and settings at bottom right.',width:330,height:360}),h('figcaption',null,'Actual app · sample clipboard history'))),
   h('section',{className:'features','aria-labelledby':'features-heading'},h('div',{className:'section-heading'},h('h2',{id:'features-heading'},'What it does')),
    h('dl',{className:'feature-list'},
     h('div',null,h('dt',null,'30-day history'),h('dd',null,'Search copied text, rich text and images. Delete any entry with its trash icon.')),
@@ -40,7 +42,7 @@ const app=h('div',{className:'site'},
    faq('Can sensitive text be saved?','Yes. The app skips content marked concealed, transient, password or excluded from history when its source provides those markers. Unmarked sensitive text can be recorded. Pause recording before copying anything you do not want saved.'),
    faq('What are the limits?','The app samples every half second, so rapid copies can be missed. It does not record while quit or paused. File-copy history and Intel builds are not included.'))),
  h('footer',null,h('span',null,'Cursor Clipboard by PCBStudios'),h('div',null,link(`${repo}/releases/latest`,'Releases & checksums'),link(repo,'GitHub'),link('https://pcb-studios.com','PCBStudios ↗'))));
-const doc=h('html',{lang:'en'},h('head',null,h('meta',{charSet:'utf-8'}),h('meta',{name:'viewport',content:'width=device-width, initial-scale=1'}),h('title',null,'Cursor Clipboard — Clipboard history for Mac'),h('meta',{name:'description',content:'A compact clipboard history app for Mac. Reuse copied text and images from a popup beside your cursor, keep 30 days of local history, and choose automatic paste or copy-only.'}),h('link',{rel:'canonical',href:'https://clipboard.pcb-studios.com/'}),h('link',{rel:'icon',href:'/icon.png',type:'image/png'}),h('link',{rel:'stylesheet',href:'/style.css'}),h('meta',{property:'og:title',content:'Cursor Clipboard — Clipboard history for Mac'}),h('meta',{property:'og:description',content:'Your clipboard, within reach. A compact local history app for macOS.'}),h('meta',{property:'og:type',content:'website'}),h('meta',{property:'og:url',content:'https://clipboard.pcb-studios.com/'}),h('meta',{property:'og:image',content:'https://clipboard.pcb-studios.com/social.png'}),h('meta',{name:'twitter:card',content:'summary_large_image'})),h('body',null,app));
+const doc=h('html',{lang:'en'},h('head',null,h('meta',{charSet:'utf-8'}),h('meta',{name:'viewport',content:'width=device-width, initial-scale=1'}),h('title',null,'Cursor Clipboard — Clipboard history for Mac'),h('meta',{name:'description',content:'A compact clipboard history app for Mac. Reuse copied text and images from a popup beside your cursor, keep 30 days of local history, and choose automatic paste or copy-only.'}),h('link',{rel:'canonical',href:canonical}),h('link',{rel:'icon',href:'./icon.png',type:'image/png'}),h('link',{rel:'stylesheet',href:'./style.css'}),h('meta',{property:'og:title',content:'Cursor Clipboard — Clipboard history for Mac'}),h('meta',{property:'og:description',content:'Your clipboard, within reach. A compact local history app for macOS.'}),h('meta',{property:'og:type',content:'website'}),h('meta',{property:'og:url',content:canonical}),h('meta',{property:'og:image',content:canonical+'social.png'}),h('meta',{name:'twitter:card',content:'summary_large_image'})),h('body',null,app));
 writeFileSync(join(out,'index.html'),renderToStaticMarkup(doc));writeFileSync(join(out,'style.css'),css);
 copyFileSync(join(import.meta.dir,'assets/app-preview.png'),join(out,'app-preview.png'));
 writeFileSync(join(out,'icon.png'),icon(128));
@@ -51,11 +53,12 @@ const social=h('svg',{xmlns:'http://www.w3.org/2000/svg',width:1200,height:630,v
  h('text',{x:64,y:250,fill:'#f2f3f5',fontSize:69,fontWeight:600,fontFamily:'Arial'},'Your clipboard,'),
  h('text',{x:64,y:329,fill:'#f2f3f5',fontSize:69,fontWeight:600,fontFamily:'Arial'},'within reach.'),
  h('text',{x:68,y:405,fill:'#bec4cf',fontSize:24,fontFamily:'Arial'},'30 days of local clipboard history for Mac.'),
- h('text',{x:68,y:525,fill:'#b7c5ff',fontSize:21,fontFamily:'Arial'},'clipboard.pcb-studios.com'),
+ h('text',{x:68,y:525,fill:'#b7c5ff',fontSize:21,fontFamily:'Arial'},'software.pcb-studios.com/clipboard'),
  h('image',{href:`data:image/png;base64,${screenshot}`,x:780,y:100,width:330,height:360}));
 writeFileSync(join(out,'social.png'),new Resvg(renderToStaticMarkup(social)).render().asPng());
-writeFileSync(join(out,'robots.txt'),'User-agent: *\nAllow: /\nSitemap: https://clipboard.pcb-studios.com/sitemap.xml\n');
-writeFileSync(join(out,'sitemap.xml'),'<?xml version="1.0" encoding="UTF-8"?>'+renderToStaticMarkup(h('urlset',{xmlns:'http://www.sitemaps.org/schemas/sitemap/0.9'},h('url',null,h('loc',null,'https://clipboard.pcb-studios.com/')))));
-writeFileSync(join(out,'404.html'),renderToStaticMarkup(h('html',{lang:'en'},h('head',null,h('meta',{charSet:'utf-8'}),h('meta',{name:'viewport',content:'width=device-width, initial-scale=1'}),h('title',null,'Page not found — Cursor Clipboard'),h('link',{rel:'stylesheet',href:'/style.css'})),h('body',null,h('main',{className:'not-found'},h('h1',null,'Page not found.'),h('p',null,'That address does not exist.'),link('/','Back to Cursor Clipboard'))))));
-writeFileSync(join(out,'_headers'),'/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: DENY\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  Content-Security-Policy: default-src \'self\'; img-src \'self\'; style-src \'self\'; script-src \'none\'; object-src \'none\'; base-uri \'self\'; frame-ancestors \'none\'\n  Strict-Transport-Security: max-age=31536000\n');
+writeFileSync(join(out,'robots.txt'),'User-agent: *\nAllow: /\nSitemap: '+canonical+'sitemap.xml\n');
+writeFileSync(join(out,'sitemap.xml'),'<?xml version="1.0" encoding="UTF-8"?>'+renderToStaticMarkup(h('urlset',{xmlns:'http://www.sitemaps.org/schemas/sitemap/0.9'},h('url',null,h('loc',null,canonical)))));
+writeFileSync(join(out,'404.html'),renderToStaticMarkup(h('html',{lang:'en'},h('head',null,h('meta',{charSet:'utf-8'}),h('meta',{name:'viewport',content:'width=device-width, initial-scale=1'}),h('title',null,'Page not found — Cursor Clipboard'),h('meta',{name:'robots',content:'noindex'}),h('style',null,css)),h('body',null,h('main',{className:'not-found'},h('h1',null,'Page not found.'),h('p',null,'That address does not exist.'),link(canonical,'Back to Cursor Clipboard'))))));
+const inlineStyleHash=createHash('sha256').update(css).digest('base64');
+writeFileSync(join(out,'_headers'),'/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: DENY\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  Content-Security-Policy: default-src \'self\'; img-src \'self\'; style-src \'self\' \'sha256-'+inlineStyleHash+'\'; script-src \'none\'; object-src \'none\'; base-uri \'self\'; frame-ancestors \'none\'\n  Strict-Transport-Security: max-age=31536000\n');
 console.log(out);
