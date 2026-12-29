@@ -1,14 +1,39 @@
 import { app, BrowserWindow, Tray, Menu, nativeImage, globalShortcut, screen, ipcMain, clipboard, ClipboardItem, safeStorage, systemPreferences, shell, dialog } from 'electron';
 import { frontmostPid, pasteTo } from './mac';
-import { join } from 'node:path';
-import { writeFileSync, appendFileSync, mkdirSync } from 'node:fs';
+import { join, isAbsolute, resolve } from 'node:path';
+import { writeFileSync, appendFileSync, mkdirSync, lstatSync, unlinkSync, watch, readFileSync, existsSync, realpathSync, writeSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { displayName, profileDirectory } from './identity';
 import { History, fingerprint, position, type Payload } from './history';
 import { Settings } from './settings';
 import { replaceShortcut, shortcutLabel } from './shortcut';
 
-const test = process.argv.includes('--self-test');
+const benchmark = process.argv.includes('--benchmark');
+const recoveryProbe = process.argv.includes('--validate-native-recovery');
+const test = process.argv.includes('--self-test') || benchmark || recoveryProbe;
 const testRoot = process.env.CURSOR_CLIP_TEST_DIR;
+const fixtureMarker = join(process.resourcesPath, 'native-migration-fixture-only');
+const packageMetadata = JSON.parse(readFileSync(join(app.getAppPath(), 'package.json'), 'utf8'));
+const fixtureOnly = existsSync(fixtureMarker) || packageMetadata.nativeMigrationFixtureOnly === true || String(packageMetadata.name).startsWith('cursor-clip-reference-fixture-');
+if (fixtureOnly) {
+  let valid = false;
+  try {
+    if (!lstatSync(fixtureMarker).isFile()) throw Error('Fixture marker is not a regular file');
+    const marker = JSON.parse(readFileSync(fixtureMarker, 'utf8'));
+    const id = packageMetadata.nativeMigrationFixtureBundleIdentifier;
+    const library = resolve(homedir(), 'Library').normalize('NFC').toLowerCase();
+    const isolated = (path: string) => {
+      const candidate = resolve(path).normalize('NFC').toLowerCase();
+      return candidate !== '/' && candidate !== library && !candidate.startsWith(library + '/') && !library.startsWith(candidate + '/');
+    };
+    valid = marker.version === 1 && marker.bundleIdentifier === id &&
+      /^com\.cursorclipboard\.reference-fixture\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id) &&
+      packageMetadata.nativeMigrationFixtureOnly === true &&
+      (benchmark || recoveryProbe) && !process.argv.includes('--self-test') &&
+      process.argv.includes('--use-mock-keychain') && Boolean(testRoot && isAbsolute(testRoot) && isolated(testRoot) && isolated(realpathSync(testRoot)));
+  } catch { /* A missing or changed marker is refused. */ }
+  if (!valid) { writeSync(2, 'CURSOR_CLIP_REFERENCE_FIXTURE_ONLY_REFUSED\n'); process.exit(78); }
+}
 if (test && !testRoot) throw Error('A separate test directory is required');
 function stage(name: string) { if (test && testRoot) appendFileSync(join(testRoot, 'stages.log'), name+'\n'); }
 const userData = test && testRoot ? testRoot : profileDirectory(app.getPath('appData'));
@@ -28,10 +53,12 @@ let paused = false, busy = false, last = '', error = '', previousPid = 0, lastEx
 const cipher = { encrypt: (s: string) => safeStorage.encryptStringAsync(s), decrypt: async (b: Buffer) => (await safeStorage.decryptStringAsync(b)).result };
 const allowed = new Set(['text/plain', 'text/html', 'text/rtf', 'image/png', 'image/jpeg']);
 function trusted(event: Electron.IpcMainInvokeEvent) { if (event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame) throw Error('Untrusted sender'); }
-function state() { return { entries: history.entries.map(({payload, fingerprint, ...e}) => e), error, paused, shortcut:settings.shortcut, login:app.getLoginItemSettings().openAtLogin, automaticPaste: settings.automaticPaste, accessibility: systemPreferences.isTrustedAccessibilityClient(false) }; }
-function status() { writeFileSync(join(app.getPath('userData'), 'status.json'), JSON.stringify({login:app.getLoginItemSettings().openAtLogin,shortcut:globalShortcut.isRegistered(settings.shortcut),keybind:settings.shortcut,accessibility:systemPreferences.isTrustedAccessibilityClient(false),automaticPaste:settings.automaticPaste}), {mode:0o600}); }
+function loginEnabled() { return benchmark ? false : app.getLoginItemSettings().openAtLogin; }
+function state() { return { entries: history.entries.map(({payload, fingerprint, ...e}) => e), error, paused, shortcut:settings.shortcut, login:loginEnabled(), automaticPaste: settings.automaticPaste, accessibility: systemPreferences.isTrustedAccessibilityClient(false) }; }
+function status() { writeFileSync(join(app.getPath('userData'), 'status.json'), JSON.stringify({login:loginEnabled(),shortcut:globalShortcut.isRegistered(settings.shortcut),keybind:settings.shortcut,accessibility:systemPreferences.isTrustedAccessibilityClient(false),automaticPaste:settings.automaticPaste}), {mode:0o600}); }
 function update() { if (win && !win.isDestroyed()) win.webContents.send('state', state()); }
 async function snapshot(): Promise<Payload[]> {
+  if (fixtureOnly) return [];
   const items = await clipboard.read();
   if (items.some(i => i.types.some(t => /concealed|transient|password|exclude.*history|autogenerated/i.test(t)))) return [];
   const result: Payload[] = [];
@@ -47,6 +74,7 @@ async function snapshot(): Promise<Payload[]> {
   return result;
 }
 async function restore(payload: Payload[]) {
+  if (fixtureOnly) throw Error('Synthetic reference cannot access the general clipboard.');
   await clipboard.write(payload.map(p => new ClipboardItem(Object.fromEntries(Object.entries(p).map(([type, data]) => [type, new Blob([Buffer.from(data, 'base64')], { type })])))));
 }
 async function capture() {
@@ -132,6 +160,11 @@ app.whenReady().then(async () => {
   history = new History(join(app.getPath('userData'), 'history.encrypted'), cipher);
   await history.load();
   stage('history loaded');
+  if (recoveryProbe) {
+    // Test-only reader for encrypted synthetic exports; never touches the pasteboard or login items.
+    writeFileSync(join(testRoot!, 'recovery-read.json'), JSON.stringify({records:history.entries.length,ids:history.entries.map(e=>e.id),created:history.entries.map(e=>e.created),fingerprintsValid:history.entries.every(e=>e.fingerprint===fingerprint(e.payload))}), {mode:0o600});
+    app.quit(); return;
+  }
   win = new BrowserWindow({ width: 330, height: 360, show: false, frame: false, resizable: false, skipTaskbar: true, alwaysOnTop: true, roundedCorners: true, transparent: true, vibrancy: 'popover', visualEffectState: 'active', backgroundColor: '#00000000', webPreferences: { preload: join(app.getAppPath(), 'dist/preload.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false } });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   if (test) {
@@ -152,18 +185,41 @@ app.whenReady().then(async () => {
   ipcMain.handle('get-state', event => { trusted(event); return state(); });
   ipcMain.handle('set-automatic-paste', (event, enabled) => { trusted(event); if (typeof enabled !== 'boolean') throw Error('Invalid paste setting'); return setAutomaticPaste(enabled); });
   ipcMain.handle('set-paused', (event, enabled) => { trusted(event); if (typeof enabled !== 'boolean') throw Error('Invalid setting'); paused = enabled; update(); return state(); });
-  ipcMain.handle('set-login', (event, enabled) => { trusted(event); if (typeof enabled !== 'boolean') throw Error('Invalid setting'); app.setLoginItemSettings({openAtLogin:enabled}); status(); update(); return state(); });
+  ipcMain.handle('set-login', (event, enabled) => { trusted(event); if (benchmark || typeof enabled !== 'boolean') throw Error('Invalid setting'); app.setLoginItemSettings({openAtLogin:enabled}); status(); update(); return state(); });
   ipcMain.handle('begin-shortcut', event => { trusted(event); recordingShortcut = true; win.webContents.setIgnoreMenuShortcuts(true); });
   ipcMain.handle('delete-entry', async (event, id) => { trusted(event); if (typeof id !== 'string') return; await history.delete(id); update(); });
   ipcMain.handle('select-entry', async (event, id) => { trusted(event); if (typeof id === 'string') await select(id); });
   ipcMain.handle('hide', event => { trusted(event); win.hide(); });
-  ipcMain.handle('permission', event => { trusted(event); systemPreferences.isTrustedAccessibilityClient(true); return shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility'); });
+  ipcMain.handle('permission', event => { trusted(event); if (fixtureOnly) throw Error('Synthetic reference cannot change permissions.'); systemPreferences.isTrustedAccessibilityClient(true); return shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility'); });
   await win.loadURL('data:text/html;charset=utf-8,%20');
   stage('window loaded');
   const icon = nativeImage.createFromDataURL('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAIElEQVQ4T2NkYGD4z0ABYBw1gGE0DBgNw4DRMBgNgwEAfAEf8JqZoQAAAABJRU5ErkJggg==');
   // Native text symbol stays legible in either menu bar appearance.
   tray = new Tray(icon); tray.setTitle('▤'); tray.setToolTip(displayName+' · ⌘⇧V'); menu();
   if (!globalShortcut.register(settings.shortcut, shortcutPressed)) { error = shortcutLabel(settings.shortcut)+' is unavailable. Change shortcut from the menu bar.'; update(); }
+  if (benchmark) {
+    // Synthetic benchmark mode never reads the real clipboard or changes login items.
+    paused = true;
+    for (const text of ['Project notes\nReview the prototype and send the final measurements.', 'The updated files are ready for review.', 'https://example.com/project/reference']) {
+      await history.add([{'text/plain': Buffer.from(text).toString('base64')}], text);
+    }
+    await toggle();
+    setInterval(() => void capture(), 500);
+    setInterval(() => void history.prune(), 60_000);
+    stage('benchmark-ready');
+    await new Promise(resolve => setTimeout(resolve, 500));
+    writeFileSync(join(testRoot!, 'popup.png'), (await win.webContents.capturePage()).toPNG());
+    watch(testRoot!, {persistent:false}, (_event, name) => {
+      if (name !== 'capture.request') return;
+      const request = join(testRoot!, 'capture.request');
+      try {
+        if (!lstatSync(request).isFile()) return;
+        unlinkSync(request);
+        void win.webContents.capturePage().then(image => writeFileSync(join(testRoot!, 'current-view.png'), image.toPNG())).catch(() => {});
+      } catch { /* No synthetic capture request is pending. */ }
+    });
+    return;
+  }
   if (test) { await selfTest(); return; }
   let firstLaunch = false;
   if (!app.getLoginItemSettings().openAtLogin && !process.argv.includes('--no-login')) {

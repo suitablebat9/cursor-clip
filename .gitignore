@@ -8,3 +8,14 @@ site/dist/
 .env*
 .cloudflare/
 .wrangler/
+native/.build/
+native/artifacts/
+native/evidence/
+native/evidence-swift.txt
+
+# Machine-local migration review records
+/ISA.md
+/native/*-REVIEW.json
+/native/FINAL-VERIFICATION.json
+/native/UI-REBUILD.json
+/native/evidence/

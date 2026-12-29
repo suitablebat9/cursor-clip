@@ -1,6 +1,7 @@
 import { ipcRenderer } from 'electron';
 import { stylesheet } from './style';
 import { defaultShortcut, recordedShortcut, shortcutLabel } from './shortcut';
+import { matchesSearch } from './search';
 type Entry = { id: string; text: string; created: number; image?: string };
 type State = { entries: Entry[]; error: string; paused: boolean; accessibility: boolean; automaticPaste: boolean; shortcut:string; login:boolean };
 window.addEventListener('DOMContentLoaded', () => {
@@ -94,7 +95,7 @@ window.addEventListener('DOMContentLoaded', () => {
     shortcutButton.textContent = shortcutLabel(state.shortcut);
     permission.textContent = state.accessibility ? 'Paste permission ✓' : 'Paste permission…';
     pasteToggle.disabled = pasteTogglePending;
-    const query = search.value.toLocaleLowerCase(), entries = state.entries.filter(e => e.text.toLocaleLowerCase().includes(query));
+    const query = search.value.toLocaleLowerCase(), entries = state.entries.filter(e => matchesSearch(e.text, query));
     main.replaceChildren(); notice.replaceChildren();
     const message = localError || state.error || (state.paused ? 'Recording paused.' : '');
     notice.classList.toggle('show', !!message);
