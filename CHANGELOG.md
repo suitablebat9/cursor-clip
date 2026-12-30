@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.0 — 2026-12-29
+<!-- release: 5b92c4f7d9b5813288b27f67a2d3c90af413e07b -->
+
+Website downloads now use the published native Swift 2.0.0 installer. Website release metadata and signing/platform notes are current; the native app bundle version remains 2.0.0.
+
 ## 1.5.2 (2026-12-24)
 
 - Rename Cursor Clipboard to Cursor Clip, with a new installer name and website address.
