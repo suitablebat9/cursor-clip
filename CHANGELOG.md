@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.1 — 2026-12-29
+<!-- release: 4b70062061a9239586a168e48be7e3156bd7460e -->
+
+Clarify that either prior Cursor Clip or Cursor Clipboard must quit before upgrading. The website still downloads the native Swift 2.0.0 app.
+
 ## 2.1.0 — 2026-12-29
 <!-- release: 5b92c4f7d9b5813288b27f67a2d3c90af413e07b -->
 
