@@ -1,4 +1,11 @@
 {
-  "version": "1.5.2",
-  "file": "Cursor-Clip-1.5.2-arm64.dmg"
+  "version": "2.0.0",
+  "file": "Cursor-Clip-2.0.0-arm64-preview.dmg",
+  "bytes": 767838,
+  "sha256": "429d3683dc62201a233fc85eb9b0d0a14423f9031c81041425ed5da31ff7c7a0",
+  "migration": {
+    "file": "Cursor-Clip-Legacy-Migration-2.0.0-arm64.dmg",
+    "bytes": 130539856,
+    "sha256": "810c6cebc7ba8ff9f074bfc828ed27c0d484ca2758869875b32c42f7d511a4c2"
+  }
 }

@@ -7,10 +7,11 @@ import { icon } from '../icon';
 import { css } from './style';
 import { Resvg } from '@resvg/resvg-js';
 const out=join(import.meta.dir,'dist');mkdirSync(out,{recursive:true});
-const {version,file}=(await Bun.file(join(import.meta.dir,'release.json')).json()) as {version:string;file:string};
-const repo='https://github.com/suitablebat9/cursor-clip';
+const {version,file,migration}=(await Bun.file(join(import.meta.dir,'release.json')).json()) as {version:string;file:string;migration:{file:string}};
+const repo='https://github.com/cmuehlstedt/cursor-clip';
 const canonical='https://software.pcb-studios.com/cursor-clip/';
 const download=`${repo}/releases/download/v${version}/${file}`;
+const migrationDownload=`${repo}/releases/download/v${version}/${migration.file}`;
 const link=(href:string,text:string,cls?:string)=>h('a',{href,className:cls},text);
 const faq=(title:string,body:string)=>h('details',null,h('summary',null,title),h('p',null,body));
 const app=h('div',{className:'site'},
@@ -36,7 +37,7 @@ const app=h('div',{className:'site'},
     h('li',null,h('strong',null,'Open the DMG.'),h('p',null,'If upgrading, quit Cursor Clipboard and set aside the old app bundle. Drag Cursor Clip to Applications, then open it. Leave Application Support and Keychain records intact.')),
     h('li',null,h('strong',null,'Enable automatic paste (optional).'),h('p',null,'In System Settings → Privacy & Security, enable Cursor Clip under Accessibility (Device Control and Data Access on newer macOS). Review Start at login after upgrading; macOS may request Keychain access again.')),
     h('li',null,h('strong',null,'Press ⌘⇧V.'),h('p',null,'Bottom-left: search. Bottom-right: settings, including your shortcut and automatic paste. Escape goes back or closes the popup.'))),
-    h('aside',{className:'install-note'},h('strong',null,'If macOS blocks the app'),h('p',null,'This release is locally signed, not Apple-notarized. Only open it if you trust the source. ',link('https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unidentified-developer-mh40616/mac','See Apple’s instructions.'))))),
+    h('aside',{className:'install-note'},h('strong',null,'Upgrading encrypted history?'),h('p',null,'Import is not automatic. Keep the old app, Application Support files and Keychain records. Download the separate ',link(migrationDownload,'Cursor Clip Legacy Migration utility'),', open its DMG, and keep the helper available. In Cursor Clip’s app menu choose Migrate legacy history and select that matching helper. Verify the imported history before removing any backup. The helper is optional for new installations.'),h('strong',null,'If macOS blocks the app'),h('p',null,'This release is locally signed, not Apple-notarized. Only open it if you trust the source. ',link('https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unidentified-developer-mh40616/mac','See Apple’s instructions.'))))),
   h('section',{className:'questions','aria-labelledby':'questions-heading'},h('h2',{id:'questions-heading'},'Before you use it'),
    faq('When is history removed?','Entries expire 30 days after their last captured copy. Expiration is checked at startup and every minute while running. Deletion does not erase the system clipboard or backups.'),
    faq('Can sensitive text be saved?','Yes. The app skips content marked concealed, transient, password or excluded from history when its source provides those markers. Unmarked sensitive text can be recorded. Pause recording before copying anything you do not want saved.'),

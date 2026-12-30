@@ -33,12 +33,12 @@ test('canonical, social and sitemap point to the new software path and release',
   expect(metadata.productName).toBe('Cursor Clip');
   // Website releases remain independent from the new native app source version.
   expect(html).toContain('v' + release.version);
-  expect(release.file).toBe('Cursor-Clip-'+release.version+'-arm64.dmg');
+  expect(release.file).toBe('Cursor-Clip-'+release.version+'-arm64-preview.dmg');
   expect(html).toContain('https://software.pcb-studios.com/cursor-keep/');
   expect(html).toContain('rel="canonical" href="' + canonical + '"');
   expect(html).toContain('property="og:url" content="' + canonical + '"');
   expect(html).toContain('property="og:image" content="' + canonical + 'social.png"');
-  expect(html).toContain('https://github.com/suitablebat9/cursor-clip/releases/download/v' + release.version + '/' + release.file);
+  expect(html).toContain('https://github.com/cmuehlstedt/cursor-clip/releases/download/v' + release.version + '/' + release.file);
   expect(await Bun.file(join(dist, 'social.png')).exists()).toBe(true);
   expect(await Bun.file(join(dist, 'robots.txt')).text()).toContain(canonical + 'sitemap.xml');
   expect(await Bun.file(join(dist, 'sitemap.xml')).text()).toContain('<loc>' + canonical + '</loc>');
@@ -56,3 +56,5 @@ test('404 stays usable at nested paths without permitting scripts or arbitrary i
   expect(headers).toContain("script-src 'none'");
   expect(headers).not.toContain("unsafe-inline");
 });
+
+ test('Swift release metadata and optional migration are explicit',async()=>{const release=await Bun.file(join(import.meta.dir,'site/release.json')).json();expect(release.version).toBe('2.0.0');expect(release.bytes).toBe(767838);expect(release.sha256).toBe('429d3683dc62201a233fc85eb9b0d0a14423f9031c81041425ed5da31ff7c7a0');expect(html).toContain('https://github.com/cmuehlstedt/cursor-clip/releases/download/v2.0.0/'+release.migration.file);expect(html).toContain('Import is not automatic.');expect(html).toContain('Keychain records');expect(html).toContain('Apple Silicon');expect(html).toContain('macOS 13+');expect(html).toContain('Not Apple-notarized');});
