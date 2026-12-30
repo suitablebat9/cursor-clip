@@ -1,23 +1,7 @@
-# Cursor Clip Swift preview
+# Cursor Clip native source
 
-This branch contains the native SwiftUI/AppKit implementation for version 2.0.0. Original Electron/TypeScript source remains available in this repository.
+`Sources/CursorClip` contains the SwiftUI/AppKit application; `Sources/ClipCore` contains history, search, shortcuts and encrypted storage. `Tests/ClipCoreTests` holds native unit/fixture-policy tests; the frozen Unicode corpus is `../search-parity.json`.
 
-## Build and verify
+Use the root [build guide](../BUILD.md). Default app build and packaging require no Electron installation. The only remaining Electron code is the separate optional [legacy encrypted-data utility](../tools/legacy-migration/README.md), not an application implementation.
 
-Use macOS with Xcode command-line tools and Bun installed:
-
-```sh
-bun install --frozen-lockfile
-bun native/build.ts
-bun native/verify.ts
-```
-
-The builder produces the native application in a temporary build directory and DMG/ZIP previews under `native/artifacts`. Preview signing is ad hoc and unnotarized. Normal app runtime uses system frameworks; Bun is a build/test dependency. The deployment target is macOS13, and the preview distribution is Apple Silicon. Intel cross-compilation passed locally; Intel hardware and older-macOS runtime remain untested.
-
-## Data and recovery
-
-Quit the Electron app before normal adoption. Retain the original application and its data backup. Native stores use a separate versioned location; synthetic import, interrupted-write/restart and recovery checks were run. Actual private-data adoption and original permission prompts have not been tested. The legacy encrypted-data bridge is a separate migration utility; it is not a dependency of normal native runtime.
-
-Verification tools use disposable synthetic roots and guarded fixture-only applications. Never point fixture tools at private stores or open a normal distributable for a synthetic GUI review.
-
-See [verification scope](VERIFICATION.md), [parity scope](PARITY.md) and the [source binding](PUBLIC-SOURCE.json). Machine-local audit records and private execution history are intentionally not part of this public branch.
+The application identity and icon remain preserved. Native history is separate under the original Cursor Clipboard support directory's `native-v1` store. Normal adoption and real permission prompts were not tested. The [verification report](VERIFICATION.md) distinguishes current checks from earlier mixed-runtime comparisons.

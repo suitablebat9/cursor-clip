@@ -1,1 +1,33 @@
-{"compilerOptions":{"target":"ES2022","module":"ESNext","moduleResolution":"bundler","strict":true,"esModuleInterop":true,"skipLibCheck":true,"types":["bun"],"lib":["ES2022","DOM"],"noEmit":true},"include":["src/**/*.ts","*.ts"]}
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "types": [
+      "bun"
+    ],
+    "lib": [
+      "ES2022",
+      "DOM"
+    ],
+    "noEmit": true
+  },
+  "include": [
+    "native/**/*.ts",
+    "tools/**/*.ts",
+    "site/**/*.ts",
+    "icon.ts",
+    "build.ts",
+    "dmg.ts",
+    "site.test.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "native/artifacts",
+    "native/evidence",
+    "tools/legacy-migration/bridge.ts"
+  ]
+}

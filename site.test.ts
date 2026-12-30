@@ -31,7 +31,8 @@ test('canonical, social and sitemap point to the new software path and release',
   const metadata = await Bun.file(join(import.meta.dir, 'package.json')).json();
   expect(metadata.homepage).toBe(canonical);
   expect(metadata.productName).toBe('Cursor Clip');
-  expect(metadata.version).toBe(release.version);
+  // Website releases remain independent from the new native app source version.
+  expect(html).toContain('v' + release.version);
   expect(release.file).toBe('Cursor-Clip-'+release.version+'-arm64.dmg');
   expect(html).toContain('https://software.pcb-studios.com/cursor-keep/');
   expect(html).toContain('rel="canonical" href="' + canonical + '"');

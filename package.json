@@ -1,15 +1,21 @@
 {
   "name": "cursor-clip",
   "productName": "Cursor Clip",
-  "version": "1.5.2",
+  "version": "2.0.0",
   "private": true,
-  "main": "dist/main.cjs",
+  "description": "Native SwiftUI/AppKit clipboard utility; Bun is development tooling only",
   "scripts": {
-    "build": "bun build.ts",
-    "test": "bun test",
+    "build": "bun native/build.ts",
+    "package": "bun native/build.ts",
+    "dmg": "bun native/build.ts",
+    "test": "swift test --package-path native --jobs 2 && bun test native/process.test.ts tools/legacy-migration/format.test.ts site.test.ts",
     "typecheck": "tsc --noEmit",
-    "dmg": "bun dmg.ts",
-    "site:build": "bun site/build.ts"
+    "verify": "bun native/verify.ts",
+    "site:build": "bun site/build.ts",
+    "build:legacy-migration": "bun native/build.ts --with-legacy-migration",
+    "test:legacy-migration": "bun tools/legacy-migration/verify.ts",
+    "verify:integration": "bun native/paste-fixture.ts",
+    "start": "bun native/start.ts"
   },
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2",
@@ -17,21 +23,14 @@
     "@types/pngjs": "^6.0.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "electron": "45.8.2",
     "pngjs": "^7.0.0",
-    "typescript": "latest"
-  },
-  "trustedDependencies": [
-    "electron"
-  ],
-  "dependencies": {
-    "koffi": "^3.5.1",
+    "typescript": "latest",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/suitablebat9/cursor-clip.git"
+    "url": "https://github.com/cmuehlstedt/cursor-clip.git"
   },
   "homepage": "https://software.pcb-studios.com/cursor-clip/"
 }

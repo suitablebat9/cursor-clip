@@ -1,17 +1,7 @@
-# Cursor Clip verification scope
+# Verification scope
 
-The published application, build and test inputs are byte-identical to the locally tested Swift source snapshot. [PUBLIC-SOURCE.json](PUBLIC-SOURCE.json) records their Git blob IDs and a reproducible digest. This publication changes documentation and excludes private audit metadata; it does not claim a new CI or hardware run.
+The active `bun run test` command runs native Swift tests, bounded process-cleanup tests, legacy shortcut-format compatibility tests and unchanged website tests. `bun run verify` adds an actual native build, DMG/ZIP integrity checks and sandboxed marked-native early refusal plus synthetic startup-retention probes. Raw local results are written under ignored `native/evidence`.
 
-| Prior local suite | Passed |
-| --- | ---: |
-| Swift tests | 26 |
-| Bun tests | 20 |
-| Bun assertions | 153 |
+The old TypeScript application tests and native-versus-Electron comparison harnesses were retired with the removed application source. Their former aggregate test counts are historical and are not claimed as current. The frozen36-case Unicode search corpus remains exercised by the native tests. Optional encrypted-data compatibility uses `bun run test:legacy-migration` with the official helper and mock Keychain; it is not part of a default dependency installation. No actual private records, system login registration or personal Keychain values are tested.
 
-History, settings and shortcut-recorder states; opaque native surfaces are intentional. Complete appearance variants and private-data adoption are not verified.
-
-Rendered checks were scoped comparisons, not proof of universal glyph/pixel identity. Full appearance variants, normal startup with private data, permission prompts, reboot/login and older-macOS/Intel runtime remain unverified. Detailed local measurements and audit receipts were delivered separately and are not embedded in this public source tree.
-
-An earlier unintended normal-mode temporary process was stopped; its personal-data effects remain unknown. Later isolated fixture checks do not establish what that process did.
-
-Run the commands in the [native build guide](README.md) to produce fresh local results. No merge, release or default-branch replacement is represented by this migration branch.
+Swift application/Core/UI source is unchanged by the repository cleanup. Prior rendered reviews remain scoped historical evidence; no new universal pixel/behavior identity claim follows from packaging checks. Older macOS/Intel runtime, all appearance variants, normal private-data adoption and original permission prompts remain unverified. The personal-data effects of an earlier unintended temporary normal-mode process remain unknown.

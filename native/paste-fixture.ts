@@ -8,7 +8,7 @@ const native=import.meta.dir, staging=mkdtempSync('/private/tmp/clip-paste-fixtu
 const runtime=runtimePaths();
 const scratch=join(staging,'swift-scratch');
 function run(command:string,args:string[]) {return execFileSync(command,args,{cwd:native,encoding:'utf8',stdio:['ignore','pipe','pipe']});}
-run('/usr/bin/xcrun',['swift','build','--package-path',native,'--scratch-path',scratch,'-c','release','--product','ClipPasteFixture']);
+run('/usr/bin/xcrun',['swift','build','--package-path',native,'--scratch-path',scratch,'-c','release','--jobs','2','--product','ClipPasteFixture']);
 const bin=run('/usr/bin/xcrun',['swift','build','--package-path',native,'--scratch-path',scratch,'-c','release','--show-bin-path']).trim();
 const app=join(staging,'Synthetic Paste Target.app'), contents=join(app,'Contents');
 mkdirSync(join(contents,'MacOS'),{recursive:true});
@@ -22,7 +22,7 @@ const receipt=join(data,'received-synthetic-text.txt');
 const child=spawn('/usr/bin/open',['-W','-n','-a',app,'--stderr',join(data,'target-stderr.log'),'--args','--pasteboard',board,'--receipt',receipt],{stdio:'ignore'});
 try {
   const start=Date.now();while(!existsSync(receipt+'.ready')){if(Date.now()-start>15_000||child.exitCode!==null)throw Error('Target did not become ready');await Bun.sleep(20);}
-  const result=spawn(join(runtime.nativeApp,'Contents/MacOS/CursorClip'),['--self-test','--root',data,'--pasteboard',board,'--paste-target',id,'--paste-receipt',receipt,'--helper',runtime.helperApp],{stdio:['ignore','ignore','inherit']});
+  const result=spawn(join(runtime.nativeApp,'Contents/MacOS/CursorClip'),['--self-test','--root',data,'--pasteboard',board,'--paste-target',id,'--paste-receipt',receipt,...(runtime.helperApp?['--helper',runtime.helperApp]:[])],{stdio:['ignore','ignore','inherit']});
   const code=await new Promise<number|null>(resolve=>result.once('exit',resolve));
   const results=JSON.parse(readFileSync(join(data,'results.json'),'utf8'));
   const restarted=spawnSync(join(runtime.nativeApp,'Contents/MacOS/CursorClip'),['--fixture','--root',data,'--pasteboard',board,'--check-existing'],{encoding:'utf8',timeout:10000});

@@ -18,13 +18,14 @@ function plist(path: string, fields: Record<string, string | boolean>) {
   writeFileSync(path, `<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict>${xml}</dict></plist>`);
 }
 async function helper() {
-  const source = join(root, 'node_modules/electron/dist/Electron.app');
-  if (!existsSync(source)) return false;
+  if (!process.argv.includes('--with-legacy-migration')) return false;
+  const source = join(root, 'tools/legacy-migration/node_modules/electron/dist/Electron.app');
+  if (!existsSync(source)) throw Error('Install optional bridge dependencies: bun install --cwd tools/legacy-migration');
   const bundle = join(out,'Cursor Clip Legacy Migration.app');
   if (existsSync(bundle)) rmSync(bundle,{recursive:true});
   run('/usr/bin/ditto',[source,bundle]);
   const app = join(bundle,'Contents/Resources/app'); mkdirSync(app,{recursive:true});
-  const result = await Bun.build({entrypoints:[join(native,'legacy-bridge.ts')],target:'node',format:'cjs',external:['electron']});
+  const result = await Bun.build({entrypoints:[join(root,'tools/legacy-migration/bridge.ts')],target:'node',format:'cjs',external:['electron']});
   if (!result.success) throw Error(result.logs.join('\n'));
   writeFileSync(join(app,'migration.cjs'), await result.outputs[0].text());
   writeFileSync(join(app,'package.json'), JSON.stringify({name:'cursor-clipboard',productName:'Cursor Clipboard',version,main:'migration.cjs'}));
@@ -40,8 +41,8 @@ async function helper() {
   return true;
 }
 const hasHelper = await helper();
-console.log(run('/usr/bin/xcrun',['swift','build','--package-path',native,'-c','release']));
-const binaryDirectory = run('/usr/bin/xcrun',['swift','build','--package-path',native,'-c','release','--show-bin-path']).trim();
+console.log(run('/usr/bin/xcrun',['swift','build','--package-path',native,'-c','release','--jobs','2']));
+const binaryDirectory = run('/usr/bin/xcrun',['swift','build','--package-path',native,'-c','release','--jobs','2','--show-bin-path']).trim();
 const app = join(out,'Cursor Clip.app');
 if (existsSync(app)) rmSync(app,{recursive:true});
 const contents = join(app,'Contents'), resources = join(contents,'Resources'), macos = join(contents,'MacOS');
@@ -74,12 +75,6 @@ if (hasHelper) {
 const files = containers.map(file=>({name:file.split('/').pop()!,bytes:statSync(file).size,sha256:createHash('sha256').update(readFileSync(file)).digest('hex')}));
 writeFileSync(join(out,'SHA256SUMS.txt'),files.map(file=>`${file.sha256}  ${file.name}\n`).join(''));
 writeFileSync(join(out,'build.json'),JSON.stringify({version,bundleIdentifier:'com.cursorclipboard.mac',deploymentTarget:'13.0',builtArchitecture:architecture,signing:'ad-hoc',notarized:false,optionalLegacyHelper:hasHelper,dmgBytes:statSync(dmg).size,sha256:hash,files},null,2));
-const legacyApp = join(out,'Electron baseline.app');
-if (existsSync(join(root,'dist/Cursor Clip.app'))) {
-  run('/usr/bin/ditto',['--norsrc',join(root,'dist/Cursor Clip.app'),legacyApp]);
-  run('/usr/bin/xattr',['-cr',legacyApp]);
-  run('/usr/bin/codesign',['--verify','--strict','--deep',legacyApp]);
-}
 for (const raw of ['Cursor Clip.app','Cursor Clip Legacy Migration.app']) {
   const target=join(finalOut,raw);if(existsSync(target))rmSync(target,{recursive:true});
 }
@@ -88,5 +83,5 @@ for (const name of [...files.map(file=>file.name),'SHA256SUMS.txt','build.json']
   if (existsSync(target)) rmSync(target,{recursive:true});
   run('/usr/bin/ditto',['--norsrc',join(out,name),target]);
 }
-writeFileSync(join(finalOut,'runtime.json'),JSON.stringify({root:out,nativeApp:app,helperApp:hasHelper?join(out,'Cursor Clip Legacy Migration.app'):null,legacyApp:existsSync(legacyApp)?legacyApp:null}));
+writeFileSync(join(finalOut,'runtime.json'),JSON.stringify({root:out,nativeApp:app,helperApp:hasHelper?join(out,'Cursor Clip Legacy Migration.app'):null}));
 console.log(JSON.stringify({app,dmg:join(finalOut,dmg.split('/').pop()!),sha256:hash,optionalLegacyHelper:hasHelper}));

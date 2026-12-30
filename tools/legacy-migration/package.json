@@ -1,0 +1,7 @@
+{
+  "name": "cursor-clip-legacy-migration-tooling",
+  "private": true,
+  "description": "Optional one-time encrypted data compatibility bridge; never the application runtime",
+  "devDependencies": {"electron": "45.8.2"},
+  "trustedDependencies": ["electron"]
+}

@@ -1,38 +1,7 @@
-import {spawn} from 'node:child_process';
-import {mkdirSync,writeFileSync,readFileSync,readdirSync,statSync} from 'node:fs';
-import {resolve,join} from 'node:path';
-
-const root=resolve(import.meta.dir,'..'), evidence=join(root,'native/evidence');mkdirSync(evidence,{recursive:true});
-const architecture=process.arch==='arm64'?'arm64':'x86_64';
-const commands:[string,string[]][]=[
-  ['swift',['test','--package-path','native']],
-  ['bun',['test']],
-  ['bun',['run','typecheck']],
-  ['bun',['build.ts']],
-  ['bun',['native/build.ts']],
-  ['bun',['native/paste-fixture.ts']],
-  ['bun',['native/recovery-fixture.ts']],
-  ['bun',['native/legacy-lock-fixture.ts']],
-  ['bun',['native/system-fixture.ts']],
-  ['swift',['build','--package-path','native','-c','release','--triple','x86_64-apple-macosx13.0']],
-  ['bun',['native/verify-runtime.ts']],
-  ['/usr/bin/hdiutil',['verify',`native/artifacts/Cursor-Clip-2.0.0-${architecture}-preview.dmg`]],
-  ['bun',['native/verify-package.ts']],
-  ['bun',['native/benchmark.ts']]
-];
-const checks=[];
-for(const [command,args] of commands){
-  console.log('Checking '+command+' '+args.join(' '));
-  const child=spawn(command,args,{cwd:root,stdio:['ignore','pipe','pipe']});const chunks:Buffer[]=[];
-  child.stdout.on('data',chunk=>chunks.push(chunk));child.stderr.on('data',chunk=>chunks.push(chunk));
-  const code=await new Promise<number|null>(resolve=>child.once('exit',resolve));
-  const log=join(evidence,'verify-'+checks.length+'.log');writeFileSync(log,Buffer.concat(chunks));
-  checks.push({command,args,exitCode:code});
-  writeFileSync(join(evidence,'verification.json'),JSON.stringify({checks,complete:false},null,2));
-  if(code!==0){console.log(Buffer.concat(chunks).toString().slice(-6000));process.exit(1);}
-}
-const fixtureFolders=readdirSync(evidence).filter(name=>name.startsWith('paste-')).map(name=>join(evidence,name)).filter(path=>{try{return statSync(join(path,'results.json')).isFile();}catch{return false;}}).sort((a,b)=>statSync(join(b,'results.json')).mtimeMs-statSync(join(a,'results.json')).mtimeMs);
-const integration=JSON.parse(readFileSync(join(fixtureFolders[0],'results.json'),'utf8'));
-if(Object.keys(integration).length<18||!Object.values(integration).every(value=>value===true))throw Error('Integration evidence is incomplete.');
-writeFileSync(join(evidence,'verification.json'),JSON.stringify({checks,complete:true,integration,build:JSON.parse(readFileSync(join(root,'native/artifacts/build.json'),'utf8'))},null,2));
-console.log('All executable checks passed. UI captures and compatibility limits remain separately documented.');
+import {spawnSync} from 'node:child_process';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import {join,resolve} from 'node:path';
+const cwd=resolve(import.meta.dir,'..'),out=join(import.meta.dir,'evidence');mkdirSync(out,{recursive:true});
+const commands=[['bun','run','typecheck'],['bun','run','test'],['bun','run','build'],['bun','native/verify-package.ts'],['bun','native/guard-check.ts']];
+const checks:{command:string[];exitCode:number|null;log:string}[]=[];for(const [cmd,...args] of commands){const r=spawnSync(cmd,args,{cwd,encoding:'utf8',maxBuffer:16*1024*1024});const log='native-check-'+checks.length+'.log';writeFileSync(join(out,log),(r.stdout??'')+(r.stderr??''));checks.push({command:[cmd,...args],exitCode:r.status,log});writeFileSync(join(out,'verification.json'),JSON.stringify({complete:false,scope:'Native app checks; optional legacy helper and GUI/paste integration have separate commands.',checks},null,2));if(r.status!==0)throw Error('Native check failed: '+[cmd,...args].join(' '));}
+writeFileSync(join(out,'verification.json'),JSON.stringify({complete:true,scope:'Native unit/tool/site tests, native distribution and early fixture boundary. No private data or general clipboard.',checks},null,2));console.log(JSON.stringify({complete:true,checks:checks.length}));

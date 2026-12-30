@@ -16,7 +16,7 @@ try {
   run('/usr/bin/codesign',['--verify','--deep','--strict',app]);
   const version=run('/usr/bin/plutil',['-extract','CFBundleShortVersionString','raw',join(contents,'Info.plist')]).trim();
   const identifier=run('/usr/bin/plutil',['-extract','CFBundleIdentifier','raw',join(contents,'Info.plist')]).trim();
-  const result={dmgChecksum:hash(dmg)===metadata.sha256,version:version===metadata.version,bundleIdentifier:identifier===metadata.bundleIdentifier,executable:hash(join(contents,'MacOS/CursorClip'))===hash(join(runtime.nativeApp,'Contents/MacOS/CursorClip')),icon:hash(join(contents,'Resources/App.icns'))===hash(join(runtime.legacyApp,'Contents/Resources/electron.icns'))};
+  const result:Record<string,boolean>={dmgChecksum:hash(dmg)===metadata.sha256,version:version===metadata.version,bundleIdentifier:identifier===metadata.bundleIdentifier,executable:hash(join(contents,'MacOS/CursorClip'))===hash(join(runtime.nativeApp,'Contents/MacOS/CursorClip')),icon:hash(join(contents,'Resources/App.icns'))===hash(join(runtime.nativeApp,'Contents/Resources/App.icns'))};
   const files=metadata.files as {name:string;sha256:string}[];
   result['allContainerChecksums']=files.every(file=>hash(join(native,'artifacts',file.name))===file.sha256);
   const zip=files.find(file=>file.name.endsWith('.app.zip'))!;
@@ -25,7 +25,7 @@ try {
   const zippedApp=join(extracted,'Cursor Clip.app');run('/usr/bin/codesign',['--verify','--deep','--strict',zippedApp]);
   result['zipExecutable']=hash(join(zippedApp,'Contents/MacOS/CursorClip'))===hash(join(runtime.nativeApp,'Contents/MacOS/CursorClip'));
   const helperFile=files.find(file=>file.name.startsWith('Cursor-Clip-Legacy-Migration-'));
-  if(helperFile){
+  if(helperFile&&runtime.helperApp){
     const helperMount=join(temporary,'helper');mkdirSync(helperMount);
     run('/usr/bin/hdiutil',['verify',join(native,'artifacts',helperFile.name)]);
     run('/usr/bin/hdiutil',['attach','-readonly','-nobrowse','-mountpoint',helperMount,join(native,'artifacts',helperFile.name)]);

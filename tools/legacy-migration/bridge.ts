@@ -2,7 +2,7 @@ import { app, safeStorage } from 'electron';
 import { readFileSync, lstatSync } from 'node:fs';
 import { join, isAbsolute } from 'node:path';
 import { createHash } from 'node:crypto';
-import { defaultShortcut, validShortcut } from '../src/shortcut';
+import { defaultShortcut, validShortcut } from './format';
 
 // This optional, one-time utility is never loaded by the native app during normal use.
 // Its bundle retains the original CFBundleName and productName for Safe Storage.
