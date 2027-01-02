@@ -33,7 +33,7 @@ test('canonical, social and sitemap point to the new software path and release',
   expect(metadata.productName).toBe('Cursor Clip');
   // Website releases remain independent from the new native app source version.
   expect(html).toContain('v' + release.version);
-  expect(release.file).toBe('Cursor-Clip-'+release.version+'-arm64-preview.dmg');
+  expect(release.file).toBe('Cursor-Clip-'+release.version+'-arm64-notarized.dmg');
   expect(html).toContain('https://software.pcb-studios.com/cursor-keep/');
   expect(html).toContain('rel="canonical" href="' + canonical + '"');
   expect(html).toContain('property="og:url" content="' + canonical + '"');
@@ -57,4 +57,4 @@ test('404 stays usable at nested paths without permitting scripts or arbitrary i
   expect(headers).not.toContain("unsafe-inline");
 });
 
- test('Swift release metadata and optional migration are explicit',async()=>{const release=await Bun.file(join(import.meta.dir,'site/release.json')).json();expect(release.version).toBe('2.0.0');expect(release.bytes).toBe(767838);expect(release.sha256).toBe('429d3683dc62201a233fc85eb9b0d0a14423f9031c81041425ed5da31ff7c7a0');expect(html).toContain('https://github.com/cmuehlstedt/cursor-clip/releases/download/v2.0.0/'+release.migration.file);expect(html).toContain('Import is not automatic.');expect(html).toContain('Keychain records');expect(html).toContain('Apple Silicon');expect(html).toContain('macOS 13+');expect(html).toContain('Not Apple-notarized');});
+ test('Swift release metadata and optional migration are explicit',async()=>{const release=await Bun.file(join(import.meta.dir,'site/release.json')).json();expect(release.version).toBe('2.0.0');expect(release.bytes).toBe(785827);expect(release.sha256).toBe('95b86f1a20ebaaf937c23893cb89b5da7f82c8b43822c27b9101aba2b0eb8499');expect(html).toContain('https://github.com/cmuehlstedt/cursor-clip/releases/download/v2.0.0/'+release.migration.file);expect(html).toContain('Import is not automatic.');expect(html).toContain('Keychain records');expect(html).toContain('Apple Silicon');expect(html).toContain('macOS 13+');expect(html).toContain('Developer ID-signed and Apple-notarized');});

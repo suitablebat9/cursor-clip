@@ -2,6 +2,12 @@
 
 A native SwiftUI/AppKit clipboard utility for macOS. Version 2.0.0 is the primary application implementation; the old Electron/TypeScript app and renderer have been removed from the current tree. Previous implementations remain in Git history.
 
+## Download
+
+[Download Cursor Clip for Mac](https://github.com/cmuehlstedt/cursor-clip/releases/download/v2.0.0/Cursor-Clip-2.0.0-arm64-notarized.dmg) (Apple Silicon, macOS 13 or later). Open the DMG and drag the app into Applications. The recommended release is Developer ID-signed and Apple-notarized; macOS privacy permissions still apply. See the [release notes](https://github.com/cmuehlstedt/cursor-clip/releases/tag/v2.0.0) and [checksums](https://github.com/cmuehlstedt/cursor-clip/releases/download/v2.0.0/SHA256SUMS-notarized.txt).
+
+The optional Legacy Migration utility remains ad-hoc signed and is not notarized. Keep the matching helper and original data backup if migrating encrypted history.
+
 ## Build and test
 
 On macOS with Xcode command-line tools and Bun:
